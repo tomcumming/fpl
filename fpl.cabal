@@ -1,0 +1,42 @@
+cabal-version:      3.4
+name:               fpl
+version:            0.1.0.0
+
+common shared
+    ghc-options: -Wall
+    default-language: GHC2021
+    default-extensions:
+        DataKinds
+        DerivingStrategies
+        DerivingVia
+        LambdaCase
+        MultilineStrings
+        MultiWayIf
+        OverloadedStrings
+        RecordWildCards
+        Strict
+        StrictData
+    build-depends:
+        aeson,
+        base ^>=4.21.0.0,
+        containers,
+        mtl,
+        text,
+        time,
+
+executable reports
+    import: shared
+    build-depends:
+        directory,
+        filepath,
+        statistics,
+    main-is: Main.hs
+    hs-source-dirs: exe
+    other-modules:
+        Fpl.Data.Fixtures
+        Fpl.Data.PlayerStats
+        Fpl.Data.TeamNames
+        Fpl.Model.Result
+        Fpl.Model.Result.Evaluate
+        Fpl.Rules.Scoring
+        Fpl.Types

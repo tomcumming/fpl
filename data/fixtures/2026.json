@@ -1,0 +1,497 @@
+[
+  [
+    {
+      "matchWeek": 1
+    },
+    [
+      "Arsenal",
+      "Coventry City"
+    ],
+    [
+      "Hull City",
+      "Manchester United"
+    ],
+    [
+      "Everton",
+      "Crystal Palace"
+    ],
+    [
+      "Ipswich Town",
+      "Sunderland"
+    ],
+    [
+      "Nottingham Forest",
+      "Leeds United"
+    ],
+    [
+      "Brentford",
+      "Tottenham Hotspur"
+    ],
+    [
+      "Brighton and Hove Albion",
+      "Aston Villa"
+    ],
+    [
+      "Manchester City",
+      "Bournemouth"
+    ],
+    [
+      "Newcastle United",
+      "Liverpool"
+    ],
+    [
+      "Fulham",
+      "Chelsea"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 2
+    },
+    [
+      "Crystal Palace",
+      "Manchester City"
+    ],
+    [
+      "Liverpool",
+      "Nottingham Forest"
+    ],
+    [
+      "Bournemouth",
+      "Everton"
+    ],
+    [
+      "Coventry City",
+      "Hull City"
+    ],
+    [
+      "Tottenham Hotspur",
+      "Newcastle United"
+    ],
+    [
+      "Chelsea",
+      "Brighton and Hove Albion"
+    ],
+    [
+      "Leeds United",
+      "Brentford"
+    ],
+    [
+      "Sunderland",
+      "Fulham"
+    ],
+    [
+      "Manchester United",
+      "Ipswich Town"
+    ],
+    [
+      "Aston Villa",
+      "Arsenal"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 3
+    },
+    [
+      "Ipswich Town",
+      "Liverpool"
+    ],
+    [
+      "Newcastle United",
+      "Bournemouth"
+    ],
+    [
+      "Brentford",
+      "Sunderland"
+    ],
+    [
+      "Brighton and Hove Albion",
+      "Leeds United"
+    ],
+    [
+      "Fulham",
+      "Crystal Palace"
+    ],
+    [
+      "Manchester City",
+      "Coventry City"
+    ],
+    [
+      "Nottingham Forest",
+      "Tottenham Hotspur"
+    ],
+    [
+      "Hull City",
+      "Aston Villa"
+    ],
+    [
+      "Everton",
+      "Manchester United"
+    ],
+    [
+      "Arsenal",
+      "Chelsea"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 4
+    },
+    [
+      "Aston Villa",
+      "Nottingham Forest"
+    ],
+    [
+      "Bournemouth",
+      "Brentford"
+    ],
+    [
+      "Chelsea",
+      "Hull City"
+    ],
+    [
+      "Crystal Palace",
+      "Ipswich Town"
+    ],
+    [
+      "Liverpool",
+      "Fulham"
+    ],
+    [
+      "Tottenham Hotspur",
+      "Everton"
+    ],
+    [
+      "Sunderland",
+      "Arsenal"
+    ],
+    [
+      "Coventry City",
+      "Brighton and Hove Albion"
+    ],
+    [
+      "Manchester United",
+      "Manchester City"
+    ],
+    [
+      "Leeds United",
+      "Newcastle United"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 5
+    },
+    [
+      "Brentford",
+      "Chelsea"
+    ],
+    [
+      "Tottenham Hotspur",
+      "Aston Villa"
+    ],
+    [
+      "Brighton and Hove Albion",
+      "Arsenal"
+    ],
+    [
+      "Everton",
+      "Ipswich Town"
+    ],
+    [
+      "Leeds United",
+      "Crystal Palace"
+    ],
+    [
+      "Manchester City",
+      "Sunderland"
+    ],
+    [
+      "Newcastle United",
+      "Hull City"
+    ],
+    [
+      "Nottingham Forest",
+      "Coventry City"
+    ],
+    [
+      "Bournemouth",
+      "Liverpool"
+    ],
+    [
+      "Fulham",
+      "Manchester United"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 6
+    },
+    [
+      "Arsenal",
+      "Leeds United"
+    ],
+    [
+      "Aston Villa",
+      "Brentford"
+    ],
+    [
+      "Chelsea",
+      "Bournemouth"
+    ],
+    [
+      "Coventry City",
+      "Newcastle United"
+    ],
+    [
+      "Crystal Palace",
+      "Nottingham Forest"
+    ],
+    [
+      "Hull City",
+      "Everton"
+    ],
+    [
+      "Ipswich Town",
+      "Fulham"
+    ],
+    [
+      "Liverpool",
+      "Manchester City"
+    ],
+    [
+      "Manchester United",
+      "Tottenham Hotspur"
+    ],
+    [
+      "Sunderland",
+      "Brighton and Hove Albion"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 7
+    },
+    [
+      "Bournemouth",
+      "Sunderland"
+    ],
+    [
+      "Brentford",
+      "Liverpool"
+    ],
+    [
+      "Brighton and Hove Albion",
+      "Crystal Palace"
+    ],
+    [
+      "Everton",
+      "Chelsea"
+    ],
+    [
+      "Fulham",
+      "Hull City"
+    ],
+    [
+      "Leeds United",
+      "Manchester United"
+    ],
+    [
+      "Manchester City",
+      "Ipswich Town"
+    ],
+    [
+      "Newcastle United",
+      "Aston Villa"
+    ],
+    [
+      "Nottingham Forest",
+      "Arsenal"
+    ],
+    [
+      "Tottenham Hotspur",
+      "Coventry City"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 8
+    },
+    [
+      "Arsenal",
+      "Everton"
+    ],
+    [
+      "Aston Villa",
+      "Manchester City"
+    ],
+    [
+      "Chelsea",
+      "Tottenham Hotspur"
+    ],
+    [
+      "Coventry City",
+      "Fulham"
+    ],
+    [
+      "Crystal Palace",
+      "Newcastle United"
+    ],
+    [
+      "Hull City",
+      "Brentford"
+    ],
+    [
+      "Ipswich Town",
+      "Nottingham Forest"
+    ],
+    [
+      "Liverpool",
+      "Brighton and Hove Albion"
+    ],
+    [
+      "Manchester United",
+      "Bournemouth"
+    ],
+    [
+      "Sunderland",
+      "Leeds United"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 9
+    },
+    [
+      "Aston Villa",
+      "Fulham"
+    ],
+    [
+      "Bournemouth",
+      "Leeds United"
+    ],
+    [
+      "Brentford",
+      "Nottingham Forest"
+    ],
+    [
+      "Chelsea",
+      "Manchester United"
+    ],
+    [
+      "Coventry City",
+      "Sunderland"
+    ],
+    [
+      "Hull City",
+      "Ipswich Town"
+    ],
+    [
+      "Liverpool",
+      "Arsenal"
+    ],
+    [
+      "Manchester City",
+      "Brighton and Hove Albion"
+    ],
+    [
+      "Newcastle United",
+      "Everton"
+    ],
+    [
+      "Tottenham Hotspur",
+      "Crystal Palace"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 10
+    },
+    [
+      "Arsenal",
+      "Hull City"
+    ],
+    [
+      "Brighton and Hove Albion",
+      "Brentford"
+    ],
+    [
+      "Crystal Palace",
+      "Liverpool"
+    ],
+    [
+      "Everton",
+      "Coventry City"
+    ],
+    [
+      "Fulham",
+      "Newcastle United"
+    ],
+    [
+      "Ipswich Town",
+      "Bournemouth"
+    ],
+    [
+      "Leeds United",
+      "Tottenham Hotspur"
+    ],
+    [
+      "Manchester United",
+      "Aston Villa"
+    ],
+    [
+      "Nottingham Forest",
+      "Manchester City"
+    ],
+    [
+      "Sunderland",
+      "Chelsea"
+    ]
+  ],
+  [
+    {
+      "matchWeek": 11
+    },
+    [
+      "Aston Villa",
+      "Sunderland"
+    ],
+    [
+      "Bournemouth",
+      "Nottingham Forest"
+    ],
+    [
+      "Brentford",
+      "Everton"
+    ],
+    [
+      "Chelsea",
+      "Leeds United"
+    ],
+    [
+      "Coventry City",
+      "Crystal Palace"
+    ],
+    [
+      "Hull City",
+      "Brighton and Hove Albion"
+    ],
+    [
+      "Liverpool",
+      "Manchester United"
+    ],
+    [
+      "Manchester City",
+      "Fulham"
+    ],
+    [
+      "Newcastle United",
+      "Arsenal"
+    ],
+    [
+      "Tottenham Hotspur",
+      "Ipswich Town"
+    ]
+  ]
+]
