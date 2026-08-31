@@ -72,8 +72,9 @@ main = do
     "Cost",
     "MinsLast",
     "Mins",
-    "T/C",
+    "TP/C",
     "Total",
+    "TotalProj",
     "Conc",
     "Scored",
     "Assists",
@@ -84,9 +85,15 @@ main = do
     & T.putStrLn
 
   forM_ scoredPlayers $ \((lastMins, ps), pb) -> do
+    ts <-
+      unTeamSummaries thisSeasonTeamSummary M.!? psTeam ps
+        & maybe (fail "Can't lookup team info") pure
+    let teamMinutesThisSeason :: Minutes = tsPlayed ts * 90 & realToFrac
+    let playedRatio :: Double = psMins ps / teamMinutesThisSeason & realToFrac
     let cost = psCost ps
     let pb90@PointsBreakdown {..} = pb <&> (* 90)
     let totalMin = sum pb90
+    let totalProj = totalMin * playedRatio
     let negatives =
           toList pb90
             & filter (< 0)
@@ -97,8 +104,9 @@ main = do
       T.show cost,
       T.show lastMins,
       psMins ps & T.show,
-      totalMin & (/ realToFrac cost) & T.show,
+      totalProj & (/ realToFrac cost) & T.show,
       T.show totalMin,
+      T.show totalProj,
       T.show pbConceded,
       T.show pbScored,
       T.show pbAssists,

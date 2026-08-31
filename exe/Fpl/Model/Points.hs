@@ -64,6 +64,9 @@ instance Apply PointsBreakdown where
         pbPenSaves = f (pbPenSaves pb1) (pbPenSaves pb2)
       }
 
+-- TODO this should probably scale points per goal, conceded etc based on
+-- change of position?
+
 -- | Provides a weighted mean.
 blendSeasons ::
   (Foldable t, Fractional a, Ord a) =>
