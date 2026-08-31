@@ -14,14 +14,19 @@ import Data.Functor ((<&>))
 import Data.Map qualified as M
 import Data.Sequence qualified as Sq
 import Data.Text qualified as T
-import Data.Time (Year)
-import Fpl.Types (Fixture (..), GameWeek (..), Goals (..), Result (..), Team)
+import Fpl.Types
+  ( Fixture (..),
+    GameWeek (..),
+    Result (..),
+    Season,
+    TeamCode,
+  )
 import System.Directory (listDirectory)
 import System.FilePath (takeBaseName, (</>))
 import Text.Read (readEither)
 
 loadAllFixtures ::
-  M.Map T.Text Team ->
+  M.Map T.Text TeamCode ->
   FilePath ->
   IO (Sq.Seq (Fixture, Maybe Result))
 loadAllFixtures teams dir =
@@ -29,10 +34,10 @@ loadAllFixtures teams dir =
     >>= (traverse loadYear >=> (fold >>> pure))
   where
     loadYear path = do
-      year <-
+      season <-
         takeBaseName path
           & (readEither >>> either (fileNameError path >>> fail) pure)
-      loadFixturesFile teams year (dir </> path)
+      loadFixturesFile teams season (dir </> path)
 
     fileNameError fn msg =
       "Failed to read year from filename: "
@@ -41,27 +46,27 @@ loadAllFixtures teams dir =
         <> msg
 
 loadFixturesFile ::
-  M.Map T.Text Team ->
-  Year ->
+  M.Map T.Text TeamCode ->
+  Season ->
   FilePath ->
   IO (Sq.Seq (Fixture, Maybe Result))
-loadFixturesFile teams year path = do
+loadFixturesFile teams season path = do
   Aeson.eitherDecodeFileStrict path
-    >>= ( (>>= Aeson.parseEither (parseFixturesFile teams year))
+    >>= ( (>>= Aeson.parseEither (parseFixturesFile teams season))
             >>> either fail pure
         )
 
 parseFixturesFile ::
-  M.Map T.Text Team ->
-  Year ->
+  M.Map T.Text TeamCode ->
+  Season ->
   Aeson.Value ->
   Aeson.Parser (Sq.Seq (Fixture, Maybe Result))
-parseFixturesFile teams year =
+parseFixturesFile teams season =
   Aeson.withArray "GameWeeks" $
-    traverse (parseGameWeek teams year) <&> (<&> fold)
+    traverse (parseGameWeek teams season) <&> (<&> fold)
 
-parseGameWeek :: M.Map T.Text Team -> Year -> Aeson.Value -> Aeson.Parser (Sq.Seq (Fixture, Maybe Result))
-parseGameWeek teams fixtYear =
+parseGameWeek :: M.Map T.Text TeamCode -> Season -> Aeson.Value -> Aeson.Parser (Sq.Seq (Fixture, Maybe Result))
+parseGameWeek teams fixtSeason =
   Aeson.withArray "GameWeek" $
     toList >>> \case
       Aeson.Object gwo : vs -> do
@@ -70,16 +75,16 @@ parseGameWeek teams fixtYear =
           <&> (fmap (go gw) >>> Sq.fromList)
       _ -> fail "Expected an object head"
   where
-    go :: GameWeek -> (Team, Team, Maybe Result) -> (Fixture, Maybe Result)
+    go :: GameWeek -> (TeamCode, TeamCode, Maybe Result) -> (Fixture, Maybe Result)
     go fixtGw (fixtHome, fixtAway, mr) = (Fixture {..}, mr)
 
-parseFixture :: M.Map T.Text Team -> Aeson.Value -> Aeson.Parser (Team, Team, Maybe Result)
+parseFixture :: M.Map T.Text TeamCode -> Aeson.Value -> Aeson.Parser (TeamCode, TeamCode, Maybe Result)
 parseFixture teams = Aeson.withArray "FixtureResult" $ \v -> do
   ((homeVal, awayVal), mres) <- case toList v of
     [homeVal, awayVal] -> pure ((homeVal, awayVal), Nothing)
     [homeVal, homeScoreVal, awayScoreVal, awayVal] -> do
-      homeScore <- Aeson.parseJSON homeScoreVal <&> Goals
-      awayScore <- Aeson.parseJSON awayScoreVal <&> Goals
+      homeScore <- Aeson.parseJSON homeScoreVal
+      awayScore <- Aeson.parseJSON awayScoreVal
       pure ((homeVal, awayVal), Just (Result homeScore awayScore))
     _ -> fail "Expected 2 or 4 items"
 
@@ -88,7 +93,7 @@ parseFixture teams = Aeson.withArray "FixtureResult" $ \v -> do
 
   pure (home, away, mres)
 
-parseTeamName :: M.Map T.Text Team -> Aeson.Value -> Aeson.Parser Team
+parseTeamName :: M.Map T.Text TeamCode -> Aeson.Value -> Aeson.Parser TeamCode
 parseTeamName teams teamName =
   Aeson.parseJSON teamName
     >>= ( (teams M.!?)

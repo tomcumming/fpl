@@ -1,66 +1,108 @@
 module Main (main) where
 
 import Control.Category ((>>>))
-import Data.Bitraversable (secondA)
-import Data.Foldable (fold, forM_, toList)
+import Control.Monad (forM_, guard)
+import Data.Foldable (toList)
 import Data.Function ((&))
+import Data.Functor ((<&>))
 import Data.Map.Strict qualified as M
 import Data.Maybe (mapMaybe)
-import Data.Sequence qualified as Seq
 import Data.Text qualified as T
 import Data.Text.IO.Utf8 qualified as T
+import Fpl.Data.Bootstrap
+  ( PlayerSummary (..),
+    bdSeasons,
+    loadBootstrapData,
+    psName,
+    psPos,
+    sdPlayers,
+  )
 import Fpl.Data.Fixtures (loadAllFixtures)
 import Fpl.Data.TeamNames (loadTeamNames)
-import Fpl.Model.Result (Input (..), Prediction (..), TeamSummaries (unTeamSummaries), gameSummary, model)
-import Fpl.Types (Fixture (..))
-import Numeric (showFFloat)
-import Statistics.Distribution.Poisson (poissonLambda)
-
-showRoundedNumber :: (RealFloat a) => Int -> a -> T.Text
-showRoundedNumber dps n = showFFloat (Just dps) n "" & T.pack
+import Fpl.Model.Points (PointsBreakdown (..), predictPointsPerMin)
+import Fpl.Model.Result (TeamSummary (..), gameSummary, unTeamSummaries)
+import Fpl.Types (TeamCode, fixtSeason)
 
 main :: IO ()
 main = do
-  teams <- loadTeamNames "data/team-names.tsv"
-  allFixtures <- loadAllFixtures teams "data/fixtures"
+  bootStrap <- loadBootstrapData "data/player-summary"
+  teams' <- loadTeamNames "data/team-names.tsv"
+  let teams = teams' & M.foldMapWithKey (flip M.singleton)
 
-  let frs26 = allFixtures & Seq.filter (fst >>> fixtYear >>> (== 2026))
-  let lastSeasonSummaries =
-        allFixtures
-          & toList
-          & filter (fst >>> fixtYear >>> (== pred 2026))
-          & mapMaybe (secondA id)
-          & foldMap (uncurry gameSummary)
-  let thisSeasonSummaries =
-        frs26
-          & toList
-          & mapMaybe (secondA id)
-          & foldMap (uncurry gameSummary)
-  let thisSeasonUpcoming =
-        frs26
-          & toList
-          & mapMaybe
-            ( \case
-                (f, Nothing) -> Just f
-                _ -> Nothing
-            )
+  allFixtures <-
+    loadAllFixtures teams "data/fixtures"
+      <&> toList
+      <&> mapMaybe
+        ( \(fixt, mres) -> do
+            res <- mres
+            fixtSeason fixt == toEnum 2025 & guard
+            pure (fixt, res)
+        )
 
-  forM_ thisSeasonUpcoming $ \f -> do
-    let mkInput t =
-          Input
-            { inpCurrentSeason = unTeamSummaries thisSeasonSummaries M.!? t & fold,
-              inpLastSeason = unTeamSummaries lastSeasonSummaries M.!? t
-            }
+  let teamSummaries =
+        foldMap (uncurry gameSummary) allFixtures
+          & unTeamSummaries
 
-    let inputHome = fixtHome f & mkInput
-    let inputAway = fixtAway f & mkInput
+  let allPlayers =
+        M.intersectionWith
+          (,)
+          (bdSeasons bootStrap M.! toEnum 2025 & sdPlayers)
+          (bdSeasons bootStrap M.! toEnum 2026 & sdPlayers)
 
-    let Prediction {..} = model inputHome inputAway
-    [ fixtGw f & T.show,
-      fixtHome f & T.show,
-      poissonLambda predHome & showRoundedNumber 2,
-      poissonLambda predAway & showRoundedNumber 2,
-      fixtAway f & T.show
+  let scoredPlayers =
+        allPlayers
+          <&> doPrediction teamSummaries
+          & M.filter (fst >>> fst >>> psMins >>> (>= 900))
+
+  [ "Player",
+    "Team",
+    "Pos",
+    "Cost",
+    "Mins",
+    "T/C",
+    "Total",
+    "Conc",
+    "Scored",
+    "Assists",
+    "DefCon",
+    "Negs"
+    ]
+    & T.intercalate "\t"
+    & T.putStrLn
+
+  forM_ scoredPlayers $ \((ps25, ps26), pb) -> do
+    let cost = psCost ps26
+    let pb90@PointsBreakdown {..} = pb <&> (* 90)
+    let totalMin = sum pb90
+    let negatives =
+          toList pb90
+            & filter (< 0)
+            & sum
+    [ psName ps25,
+      teams' M.! psTeam ps26 & T.words & take 2 & T.unwords,
+      psPos ps25 & T.show,
+      T.show cost,
+      psMins ps25 & T.show,
+      totalMin & (/ realToFrac cost) & T.show,
+      T.show totalMin,
+      T.show pbConceded,
+      T.show pbScored,
+      T.show pbAssists,
+      T.show pbDefCon,
+      T.show negatives
       ]
       & T.intercalate "\t"
       & T.putStrLn
+
+doPrediction ::
+  M.Map TeamCode TeamSummary ->
+  (PlayerSummary, PlayerSummary) ->
+  ((PlayerSummary, PlayerSummary), PointsBreakdown Double)
+doPrediction tss (ps25, ps26) =
+  ( (ps25, ps26),
+    predictPointsPerMin (expScored, expScored) (expConceded, expConceded) ps25
+  )
+  where
+    TeamSummary {..} = tss M.! psTeam ps25
+    expScored = realToFrac tsScored / realToFrac tsPlayed
+    expConceded = realToFrac tsConceded / realToFrac tsPlayed

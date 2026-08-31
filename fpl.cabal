@@ -23,19 +23,24 @@ common shared
         mtl,
         text,
         time,
+        vector,
 
 executable reports
     import: shared
     build-depends:
         directory,
         filepath,
+        regression-simple,
         statistics,
     main-is: Main.hs
     hs-source-dirs: exe
     other-modules:
+        Fpl.Data.Bootstrap
         Fpl.Data.Fixtures
-        Fpl.Data.PlayerStats
         Fpl.Data.TeamNames
+        Fpl.Data.Player.Historical
+        Fpl.Maths
+        Fpl.Model.Points
         Fpl.Model.Result
         Fpl.Model.Result.Evaluate
         Fpl.Rules.Scoring

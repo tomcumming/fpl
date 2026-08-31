@@ -2,4 +2,5 @@
 /reports
 
 /data/players
-/data/snapshot
+/data/player-summary
+/data/team-summary

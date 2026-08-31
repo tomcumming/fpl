@@ -1,44 +1,69 @@
 module Fpl.Types where
 
-import Control.Category ((>>>))
-import Data.Text qualified as T
+import Data.Aeson qualified as Aeson
 import Data.Time (Year)
 
--- | This is a team short-name
-newtype Team = Team {teamShortName :: T.Text}
-  deriving newtype (Eq, Ord)
+-- | Season specified by year of first fixture
+newtype Season = Season Year
+  deriving newtype (Eq, Ord, Enum, Show, Read)
 
-instance Show Team where show = teamShortName >>> T.unpack
+-- | Unique Team Code from FPL
+newtype TeamCode = TeamCode Int
+  deriving newtype (Eq, Ord, Enum, Show)
+
+-- | Team Id from FPL, varies per season
+newtype TeamId = TeamId Int
+  deriving newtype (Eq, Ord, Enum, Show)
+
+-- | Unique Player Code from FPL
+newtype PlayerCode = PlayerCode Int
+  deriving newtype (Eq, Ord, Enum, Show)
 
 data Fixture = Fixture
-  { -- | Year the season started
-    fixtYear :: Year,
+  { fixtSeason :: Season,
     fixtGw :: GameWeek,
-    fixtHome :: Team,
-    fixtAway :: Team
+    fixtHome :: TeamCode,
+    fixtAway :: TeamCode
   }
   deriving (Eq, Ord, Show)
 
 data Result = Result
-  { resHome :: Goals,
-    resAway :: Goals
+  { resHome :: Tally Goal,
+    resAway :: Tally Goal
   }
   deriving (Eq, Ord, Show)
+
+data Tallied
+  = Point
+  | Goal
+  | Assist
+  | PenSave
+  | PenMiss
+  | DefCon
+  | ShotSave
+  | YellowCard
+  | RedCard
+  | OwnGoal
+  | BonusPoint
 
 newtype GameWeek = GameWeek Int
   deriving newtype (Eq, Ord, Enum, Show)
 
 newtype Minutes = Minutes Double
-  deriving newtype (Eq, Ord, Num, Real, Fractional, Show)
+  deriving newtype (Eq, Ord, Num, Real, Fractional, RealFrac, Show)
 
-newtype Points = Points Int
-  deriving newtype (Eq, Ord, Enum, Num, Integral, Real, Show)
-
-newtype Goals = Goals Int
-  deriving newtype (Eq, Ord, Enum, Num, Integral, Real, Show)
-
-newtype Assists = Assists Int
-  deriving newtype (Eq, Ord, Enum, Num, Integral, Real, Show)
+newtype Tally (a :: Tallied) = Tally Int
+  deriving newtype
+    ( Eq,
+      Ord,
+      Enum,
+      Num,
+      Real,
+      Integral,
+      Show,
+      Aeson.FromJSON,
+      Aeson.ToJSON
+    )
 
 data Pos
   = GK
@@ -46,3 +71,6 @@ data Pos
   | Mid
   | Att
   deriving (Eq, Ord, Enum, Bounded, Show)
+
+newtype Pounds = Pounds Double
+  deriving newtype (Eq, Ord, Num, Real, Fractional, Show)

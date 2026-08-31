@@ -12,13 +12,13 @@ import Control.Category ((>>>))
 import Data.Function ((&))
 import Data.Map.Strict qualified as M
 import Data.Maybe (fromMaybe)
-import Fpl.Types (Fixture (..), Goals, Result (..), Team)
+import Fpl.Types (Fixture (..), Result (..), Tallied (Goal), Tally, TeamCode)
 import Statistics.Distribution.Poisson (PoissonDistribution, poisson)
 
 data TeamSummary = TeamSummary
   { tsPlayed :: Int,
-    tsScored :: Goals,
-    tsConceded :: Goals
+    tsScored :: Tally Goal,
+    tsConceded :: Tally Goal
   }
   deriving (Show)
 
@@ -34,7 +34,7 @@ instance Monoid TeamSummary where
   mempty = TeamSummary 0 0 0
 
 newtype TeamSummaries = TeamSummaries
-  {unTeamSummaries :: M.Map Team TeamSummary}
+  {unTeamSummaries :: M.Map TeamCode TeamSummary}
   deriving (Show)
 
 instance Semigroup TeamSummaries where

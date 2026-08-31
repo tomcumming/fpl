@@ -30,7 +30,7 @@ mkTestingData allFixtures = do
         allFixtures
           & toList
           & mapMaybe (secondA id)
-          & fmap (\(f, r) -> M.singleton (fixtYear f) (Seq.singleton (f, r)))
+          & fmap (\(f, r) -> M.singleton (fixtSeason f) (Seq.singleton (f, r)))
           & M.unionsWith (<>)
 
   let seasonSummaries =
