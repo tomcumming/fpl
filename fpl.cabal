@@ -21,6 +21,8 @@ common shared
         base ^>=4.21.0.0,
         containers,
         mtl,
+        pointed,
+        semigroupoids,
         text,
         time,
         vector,

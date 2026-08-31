@@ -1,6 +1,5 @@
 module Fpl.Data.Bootstrap
-  ( BootstrapData (..),
-    SeasonData (..),
+  ( SeasonData (..),
     PlayerSummary (..),
     loadBootstrapData,
   )
@@ -55,19 +54,13 @@ data PlayerSummary = PlayerSummary
     psSaved :: Tally ShotSave,
     psPenSave :: Tally PenSave
   }
+  deriving (Show)
 
-data BootstrapData = BootstrapData
-  { bdSeasons :: M.Map Season SeasonData
-  }
-
-loadBootstrapData :: FilePath -> IO BootstrapData
-loadBootstrapData basePath = do
-  bdSeasons <-
-    listDirectory basePath
-      >>= (fmap (basePath FilePath.</>) >>> traverse loadSeason)
-      >>= (M.fromList >>> pure)
-
-  pure BootstrapData {bdSeasons}
+loadBootstrapData :: FilePath -> IO (M.Map Season SeasonData)
+loadBootstrapData basePath =
+  listDirectory basePath
+    >>= (fmap (basePath FilePath.</>) >>> traverse loadSeason)
+    >>= (M.fromList >>> pure)
 
 loadSeason :: FilePath -> IO (Season, SeasonData)
 loadSeason path = do
