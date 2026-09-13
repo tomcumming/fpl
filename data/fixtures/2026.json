@@ -124,6 +124,8 @@
     ],
     [
       "Aston Villa",
+      0,
+      1,
       "Arsenal"
     ]
   ],
@@ -133,42 +135,62 @@
     },
     [
       "Ipswich Town",
+      0,
+      2,
       "Liverpool"
     ],
     [
       "Newcastle United",
+      2,
+      2,
       "Bournemouth"
     ],
     [
       "Brentford",
+      1,
+      1,
       "Sunderland"
     ],
     [
       "Brighton and Hove Albion",
+      1,
+      1,
       "Leeds United"
     ],
     [
       "Fulham",
+      2,
+      3,
       "Crystal Palace"
     ],
     [
       "Manchester City",
+      1,
+      0,
       "Coventry City"
     ],
     [
       "Nottingham Forest",
+      0,
+      0,
       "Tottenham Hotspur"
     ],
     [
       "Hull City",
+      0,
+      0,
       "Aston Villa"
     ],
     [
       "Everton",
+      2,
+      2,
       "Manchester United"
     ],
     [
       "Arsenal",
+      2,
+      1,
       "Chelsea"
     ]
   ],
