@@ -2,16 +2,15 @@ module Fpl.Model.Result
   ( TeamSummary (..),
     TeamSummaries (..),
     gameSummary,
-    Input (..),
     Prediction (..),
     model,
+    promotedAverages,
   )
 where
 
 import Control.Category ((>>>))
 import Data.Function ((&))
 import Data.Map.Strict qualified as M
-import Data.Maybe (fromMaybe)
 import Fpl.Types (Fixture (..), Result (..), Tallied (Goal), Tally, TeamCode)
 import Statistics.Distribution.Poisson (PoissonDistribution, poisson)
 
@@ -45,20 +44,6 @@ instance Semigroup TeamSummaries where
 instance Monoid TeamSummaries where
   mempty = TeamSummaries mempty
 
-data GoalRatios = GoalRatios
-  { grScored :: Double,
-    grConceded :: Double
-  }
-
-tsRatios :: TeamSummary -> GoalRatios
-tsRatios TeamSummary {..}
-  | tsPlayed == 0 = GoalRatios 0 0
-  | otherwise =
-      GoalRatios
-        { grScored = fromIntegral tsScored / fromIntegral tsPlayed,
-          grConceded = fromIntegral tsConceded / fromIntegral tsPlayed
-        }
-
 gameSummary :: Fixture -> Result -> TeamSummaries
 gameSummary Fixture {..} Result {..} =
   M.fromList
@@ -73,25 +58,6 @@ data Prediction = Prediction
   }
   deriving (Show)
 
-data Input = Input
-  { inpLastSeason :: Maybe TeamSummary,
-    inpCurrentSeason :: TeamSummary
-  }
-  deriving (Show)
-
-mkGoalRatios :: Input -> GoalRatios
-mkGoalRatios Input {..} =
-  GoalRatios
-    { grScored = grScored lsr * lsw + grScored csr * (1 - lsw),
-      grConceded = grConceded lsr * lsw + grConceded csr * (1 - lsw)
-    }
-  where
-    lastSeason = fromMaybe promotedAverages inpLastSeason
-    currentPlayed = tsPlayed inpCurrentSeason
-    lsr = tsRatios lastSeason
-    csr = tsRatios inpCurrentSeason
-    lsw = lastSeasonWeight currentPlayed
-
 -- | Rough average for promoted sides from last 3 years data.
 promotedAverages :: TeamSummary
 promotedAverages =
@@ -101,33 +67,36 @@ promotedAverages =
       tsConceded = 77
     }
 
-model :: Input -> Input -> Prediction
+model :: TeamSummary -> TeamSummary -> Prediction
 model inputHome inputAway =
   Prediction
     { predHome =
-        grScored homeRatios + grConceded awayRatios
+        scoredRatio inputHome + concededRatio inputAway
           & (/ 2)
           & clampRatio
           & adjustHome
           & poisson,
       predAway =
-        grScored awayRatios + grConceded homeRatios
+        scoredRatio inputAway + concededRatio inputHome
           & (/ 2)
           & clampRatio
           & adjustAway
           & poisson
     }
-  where
-    homeRatios = mkGoalRatios inputHome
-    awayRatios = mkGoalRatios inputAway
+
+scoredRatio :: TeamSummary -> Double
+scoredRatio TeamSummary {tsScored, tsPlayed} =
+  realToFrac tsScored
+    / realToFrac tsPlayed
+
+concededRatio :: TeamSummary -> Double
+concededRatio TeamSummary {tsConceded, tsPlayed} =
+  realToFrac tsConceded
+    / realToFrac tsPlayed
 
 -- | We clamp to roughly the highs and lows from the last 3 seasons
 clampRatio :: Double -> Double
 clampRatio = max (25 / 38) >>> min (100 / 38)
-
--- | Weight for last seasons results such that after f(0)=1 and f(5)~=0.2
-lastSeasonWeight :: (Integral a) => a -> Double
-lastSeasonWeight pldThisSeason = exp (((-1) / 3) * fromIntegral pldThisSeason)
 
 -- | awayGoals / homeGoals
 awayDisadvantage :: Double

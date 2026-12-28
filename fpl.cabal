@@ -18,7 +18,7 @@ common shared
         StrictData
     build-depends:
         aeson,
-        base ^>=4.21.0.0,
+        base,
         containers,
         mtl,
         pointed,
@@ -40,10 +40,8 @@ executable reports
         Fpl.Data.Bootstrap
         Fpl.Data.Fixtures
         Fpl.Data.TeamNames
-        Fpl.Data.Player.Historical
         Fpl.Maths
         Fpl.Model.Points
         Fpl.Model.Result
-        Fpl.Model.Result.Evaluate
         Fpl.Rules.Scoring
         Fpl.Types
