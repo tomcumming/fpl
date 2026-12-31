@@ -32,13 +32,15 @@ executable reports
     build-depends:
         directory,
         filepath,
+        random,
+        random-fu,
         regression-simple,
-        statistics,
     main-is: Main.hs
     hs-source-dirs: exe
     other-modules:
         Fpl.Data.Bootstrap
         Fpl.Data.Fixtures
+        Fpl.Data.GameWeeks
         Fpl.Data.TeamNames
         Fpl.Maths
         Fpl.Model.Points

@@ -19,6 +19,10 @@ newtype TeamId = TeamId Int
 newtype PlayerCode = PlayerCode Int
   deriving newtype (Eq, Ord, Enum, Show)
 
+-- | Stupid ID for each player for each season
+newtype PlayerId = PlayerId Int
+  deriving newtype (Eq, Ord, Enum, Show)
+
 data Fixture = Fixture
   { fixtSeason :: Season,
     fixtGw :: GameWeek,

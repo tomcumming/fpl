@@ -1,5 +1,6 @@
 module Fpl.Model.Result
-  ( TeamSummary (..),
+  ( Poisson (..),
+    TeamSummary (..),
     TeamSummaries (..),
     gameSummary,
     Prediction (..),
@@ -12,7 +13,9 @@ import Control.Category ((>>>))
 import Data.Function ((&))
 import Data.Map.Strict qualified as M
 import Fpl.Types (Fixture (..), Result (..), Tallied (Goal), Tally, TeamCode)
-import Statistics.Distribution.Poisson (PoissonDistribution, poisson)
+
+newtype Poisson = Poisson {poissonLambda :: Double}
+  deriving newtype (Eq, Ord, Show)
 
 data TeamSummary = TeamSummary
   { tsPlayed :: Int,
@@ -53,8 +56,8 @@ gameSummary Fixture {..} Result {..} =
     & TeamSummaries
 
 data Prediction = Prediction
-  { predHome :: PoissonDistribution,
-    predAway :: PoissonDistribution
+  { predHome :: Poisson,
+    predAway :: Poisson
   }
   deriving (Show)
 
@@ -75,13 +78,13 @@ model inputHome inputAway =
           & (/ 2)
           & clampRatio
           & adjustHome
-          & poisson,
+          & Poisson,
       predAway =
         scoredRatio inputAway + concededRatio inputHome
           & (/ 2)
           & clampRatio
           & adjustAway
-          & poisson
+          & Poisson
     }
 
 scoredRatio :: TeamSummary -> Double

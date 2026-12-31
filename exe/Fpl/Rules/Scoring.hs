@@ -35,16 +35,18 @@ goalPoints = \case
 assistPoints :: Tally Assist -> Tally Point
 assistPoints = fromIntegral >>> (* 3)
 
-goalsConcPoints :: Pos -> Tally Goal -> Tally Point
+goalsConcPoints :: Pos -> Minutes -> Tally Goal -> Tally Point
 goalsConcPoints = \case
   GK -> go
   Def -> go
-  Mid -> const 0
-  Att -> const 0
+  Mid -> \cases
+    mins 0 | mins >= 60 -> 1
+    _ _ -> 0
+  Att -> \_ _ -> 0
   where
-    go =
+    go mins =
       fromIntegral >>> \case
-        0 -> 4
+        0 | mins >= 60 -> 4
         x -> (-1) * (x `div` 2)
 
 defConRequired :: Pos -> Maybe (Tally DefCon)

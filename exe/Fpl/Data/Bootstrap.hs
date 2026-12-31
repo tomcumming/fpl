@@ -18,6 +18,7 @@ import Data.Vector.Strict qualified as V
 import Fpl.Types
   ( Minutes,
     PlayerCode,
+    PlayerId,
     Pos (..),
     Pounds,
     Season,
@@ -34,11 +35,13 @@ import Text.Read (readMaybe)
 data SeasonData = SeasonData
   { sdTeamIds :: M.Map TeamCode TeamId,
     sdTeamShorts :: M.Map TeamCode T.Text,
-    sdPlayers :: M.Map PlayerCode PlayerSummary
+    sdPlayers :: M.Map PlayerCode PlayerSummary,
+    sdPlayerIds :: M.Map PlayerId PlayerCode
   }
 
 data PlayerSummary = PlayerSummary
-  { psName :: T.Text,
+  { psId :: PlayerId,
+    psName :: T.Text,
     psTeam :: TeamCode,
     psPos :: Pos,
     psCost :: Pounds,
@@ -90,12 +93,17 @@ parseBootstrapFile root = do
     SeasonData
       { sdTeamIds = V.zipWith M.singleton teamCodes teamIds & fold,
         sdTeamShorts = V.zipWith M.singleton teamCodes teamShorts & fold,
-        sdPlayers
+        sdPlayers,
+        sdPlayerIds =
+          M.toAscList sdPlayers
+            <&> (\(pc, ps) -> (psId ps, pc))
+            & M.fromList
       }
 
 parsePlayerSummary :: Aeson.Object -> Aeson.Parser (PlayerCode, PlayerSummary)
 parsePlayerSummary root = do
   pc <- root Aeson..: "code" <&> toEnum
+  psId <- root Aeson..: "id" <&> toEnum
   psName <- root Aeson..: "web_name"
   psTeam <- root Aeson..: "team_code" <&> toEnum
   psPos <- root Aeson..: "element_type" >>= parsePosition
