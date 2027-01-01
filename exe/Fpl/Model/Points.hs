@@ -1,5 +1,6 @@
 module Fpl.Model.Points
-  ( PointsBreakdown (..),
+  ( AttackMult (..),
+    PointsBreakdown (..),
     -- predictPointsPerMin,
     predictPoints,
     blendSeasons,
@@ -10,12 +11,12 @@ import Control.Category ((>>>))
 import Data.Function ((&))
 import Data.Functor ((<&>))
 import Data.Functor.Apply (Apply, liftF2)
+import Data.Maybe (fromMaybe)
 import Data.Monoid (Sum (..))
 import Data.Pointed (Pointed, point)
-import Data.Random (RVar)
-import Data.Random.Distribution.Binomial (binomial)
-import Data.Random.Distribution.Poisson (poisson)
+import Data.Tuple qualified as Tuple
 import Fpl.Data.Bootstrap (PlayerSummary (..))
+import Fpl.Maths (Poisson (Poisson), poissonProbs, scalePoisson, weightedMean)
 import Fpl.Rules.Scoring
   ( assistPoints,
     defConPoints,
@@ -30,7 +31,12 @@ import Fpl.Rules.Scoring
     threeShotsSavedPoints,
     yellowCardPoints,
   )
-import Fpl.Types (Minutes, Tallied (..), Tally)
+import Fpl.Types (Expected, Minutes, Tallied (..), Tally)
+import Statistics.Distribution qualified as Stats
+import Statistics.Distribution.Poisson qualified as Stats
+
+newtype AttackMult = AttackMult {getAttackMult :: Double}
+  deriving newtype (Eq, Ord, Num, Real, Show)
 
 data PointsBreakdown a = PointsBreakdown
   { pbAppearance :: a,
@@ -83,104 +89,124 @@ blendSeasons inpts
         inpts
 
 predictPoints ::
-  Double ->
-  RVar (Tally Goal) ->
-  RVar Minutes ->
+  AttackMult ->
+  Poisson (Tally Goal) ->
+  Minutes ->
   PlayerSummary ->
-  RVar (PointsBreakdown (Tally Point))
-predictPoints attackMult expConcede mins ps = do
-  mins' <- mins
-  let pbAppearance = minutesPoints mins'
-  pbConceded <- predictConcededPoints expConcede mins' ps
-  pbScored <- predictGoalPoints attackMult mins' ps
-  pbAssists <- predictAssistPoints attackMult mins' ps
-  pbDefCon <- predictDefConPoints mins' ps
-  pbYellows <- predictSimple mins' yellowCardPoints psYellows ps
-  pbReds <- predictSimple mins' redCardPoints psReds ps
-  pbOwnGoals <- predictSimple mins' ownGoalPoints psOwnGoals ps
-  pbPenMiss <- predictSimple mins' penMissPoints psPenMiss ps
-  pbSaves <- predictSavePoints mins' ps
-  pbPenSaves <- predictSimple mins' penSavePoints psPenSave ps
-  pure PointsBreakdown {..}
+  PointsBreakdown (Expected Point)
+predictPoints attackMult expConcede mins ps =
+  PointsBreakdown
+    { pbAppearance = minutesPoints mins & realToFrac,
+      pbConceded = predictConcededPoints expConcede mins ps,
+      pbScored = predictGoalPoints attackMult mins ps,
+      pbAssists = predictAssistPoints attackMult mins ps,
+      pbDefCon = predictDefConPoints mins ps,
+      pbYellows = predictSimple yellowCardPoints psYellows mins ps,
+      pbReds = predictSimple redCardPoints psReds mins ps,
+      pbOwnGoals = predictSimple ownGoalPoints psOwnGoals mins ps,
+      pbPenMiss = predictSimple penMissPoints psPenMiss mins ps,
+      pbSaves = predictSavePoints mins ps,
+      pbPenSaves = predictSimple penSavePoints psPenSave mins ps
+    }
 
 predictConcededPoints ::
-  RVar (Tally Goal) ->
+  Poisson (Tally Goal) ->
   Minutes ->
   PlayerSummary ->
-  RVar (Tally Point)
-predictConcededPoints conceded mins PlayerSummary {psPos} = do
-  totalConceded <- conceded <&> fromIntegral
-  binomial totalConceded (realToFrac mins / 90 :: Double)
-    <&> (fromInteger >>> goalsConcPoints psPos mins)
+  Expected Point
+predictConcededPoints conceded mins PlayerSummary {psPos} =
+  (poissonProbs adjRate & take 10)
+    <&> (Tuple.swap >>> fmap (goalsConcPoints psPos mins >>> realToFrac))
+    & weightedMean
+    & fromMaybe 0
+  where
+    adjRate = scalePoisson (mins / 90) conceded
 
 predictGoalPoints ::
-  Double ->
+  AttackMult ->
   Minutes ->
   PlayerSummary ->
-  RVar (Tally Point)
-predictGoalPoints attackMult mins ps
-  | psMins ps < 1 = pure 0
+  Expected Point
+predictGoalPoints attackMult mins PlayerSummary {psPos, psScored, psMins}
+  | psMins <= 0 = 0
   | otherwise =
-      goalsPerMin * realToFrac mins
-        & poisson
-        <&> (fromInteger >>> goalPoints (psPos ps))
+      (poissonProbs rate & take 10)
+        <&> (Tuple.swap >>> fmap (goalPoints psPos >>> realToFrac))
+        & weightedMean
+        & fromMaybe 0
   where
-    goalsPerMin =
-      attackMult
-        * realToFrac (psScored ps)
-        / realToFrac (psMins ps)
+    rate = realToFrac mins * goalsPerMin & realToFrac & Poisson @(Tally Goal)
+    goalsPerMin :: Expected Goal =
+      realToFrac attackMult
+        * realToFrac psScored
+        / realToFrac psMins
 
 predictAssistPoints ::
-  Double ->
+  AttackMult ->
   Minutes ->
   PlayerSummary ->
-  RVar (Tally Point)
-predictAssistPoints attackMult mins ps
-  | psMins ps < 1 = pure 0
-  | otherwise = do
-      assistsPerMin * realToFrac mins
-        & poisson
-        <&> (fromInteger >>> assistPoints)
+  Expected Point
+predictAssistPoints attackMult mins PlayerSummary {psAssists, psMins}
+  | psMins <= 0 = 0
+  | otherwise =
+      (poissonProbs rate & take 10)
+        <&> (Tuple.swap >>> fmap (assistPoints >>> realToFrac))
+        & weightedMean
+        & fromMaybe 0
   where
-    assistsPerMin =
-      attackMult
-        * realToFrac (psAssists ps)
-        / realToFrac (psMins ps)
+    rate =
+      realToFrac mins * assistsPerMin
+        & realToFrac
+        & Poisson @(Tally Assist)
+    assistsPerMin :: Expected Assist =
+      realToFrac attackMult
+        * realToFrac psAssists
+        / realToFrac psMins
 
-predictDefConPoints :: Minutes -> PlayerSummary -> RVar (Tally Point)
-predictDefConPoints mins ps
-  | psMins ps < 1 = pure 0
-  | otherwise = do
-      defCons <- defConsPerMin * realToFrac mins & poisson <&> fromInteger
-      pure $ case defConRequired (psPos ps) of
-        Just r | defCons >= r -> defConPoints
-        _ -> 0
+predictDefConPoints ::
+  Minutes ->
+  PlayerSummary ->
+  Expected Point
+predictDefConPoints mins PlayerSummary {psDefCons, psMins, psPos}
+  | psMins > 0,
+    Just req <- defConRequired psPos =
+      Stats.complCumulative
+        rate
+        (realToFrac req - 1)
+        & realToFrac
+        & (* realToFrac defConPoints)
+  | otherwise = 0
   where
-    defConsPerMin :: Double =
-      realToFrac (psDefCons ps)
-        / realToFrac (psMins ps)
+    defConsPerMin :: Expected DefCon = realToFrac psDefCons / realToFrac psMins
+    rate = realToFrac mins * defConsPerMin & realToFrac & Stats.poisson
 
 predictSimple ::
-  Minutes ->
   Tally Point ->
   (PlayerSummary -> Tally a) ->
+  Minutes ->
   PlayerSummary ->
-  RVar (Tally Point)
-predictSimple mins points f ps
-  | psMins ps < 1 = pure 0
-  | otherwise =
-      hitsPerMin * realToFrac mins
-        & poisson
-        <&> (fromInteger >>> (* points))
+  Expected Point
+predictSimple pts tally mins ps
+  | psMins ps <= 0 = 0
+  | otherwise = rate * realToFrac mins * realToFrac pts
   where
-    hitsPerMin :: Double = realToFrac (f ps) / realToFrac (psMins ps)
+    rate = realToFrac (tally ps) / realToFrac (psMins ps)
 
-predictSavePoints :: Minutes -> PlayerSummary -> RVar (Tally Point)
-predictSavePoints mins ps
-  | psMins ps < 1 = pure 0
+predictSavePoints ::
+  Minutes ->
+  PlayerSummary ->
+  Expected Point
+predictSavePoints mins PlayerSummary {psMins, psSaved}
+  | psMins <= 0 = 0
   | otherwise =
-      savesPerMin * realToFrac mins
-        & poisson
-        <&> (fromInteger >>> (`div` 3) >>> (* threeShotsSavedPoints))
+      [1 .. 10]
+        <&> ((* 3) >>> addSavePoints)
+        & sum
   where
-    savesPerMin :: Double = realToFrac (psSaved ps) / realToFrac (psMins ps)
+    rate =
+      realToFrac mins * realToFrac psSaved / realToFrac psMins
+        & Stats.poisson
+    addSavePoints saves =
+      Stats.complCumulative rate (saves - 1)
+        & realToFrac
+        & (* realToFrac threeShotsSavedPoints)

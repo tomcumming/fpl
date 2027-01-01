@@ -69,6 +69,19 @@ newtype Tally (a :: Tallied) = Tally Int
       Aeson.ToJSON
     )
 
+newtype Expected (a :: Tallied) = Expected {getExpected :: Double}
+  deriving newtype
+    ( Eq,
+      Ord,
+      Num,
+      Real,
+      Floating,
+      Fractional,
+      RealFrac,
+      RealFloat,
+      Show
+    )
+
 data Pos
   = GK
   | Def

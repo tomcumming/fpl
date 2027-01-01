@@ -32,9 +32,8 @@ executable reports
     build-depends:
         directory,
         filepath,
-        random,
-        random-fu,
         regression-simple,
+        statistics,
     main-is: Main.hs
     hs-source-dirs: exe
     other-modules:

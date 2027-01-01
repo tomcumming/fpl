@@ -1,7 +1,6 @@
 module Main (main) where
 
 import Control.Category ((>>>))
-import Control.Monad (replicateM)
 import Data.Bifunctor (second)
 import Data.Foldable (fold, forM_)
 import Data.Function ((&))
@@ -9,8 +8,6 @@ import Data.Functor ((<&>))
 import Data.Map.Strict qualified as M
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.Monoid (Sum (..), getSum)
-import Data.Random (RVar, randomElement, runRVar)
-import Data.Random.Distribution.Poisson (poisson)
 import Data.Set qualified as S
 import Data.Text qualified as T
 import Data.Text.IO.Utf8 qualified as T
@@ -27,17 +24,21 @@ import Fpl.Data.Bootstrap
 import Fpl.Data.Fixtures (loadFixturesFile)
 import Fpl.Data.GameWeeks qualified as GameWeeks
 import Fpl.Data.TeamNames (loadTeamNames)
-import Fpl.Model.Points (predictPoints)
-import Fpl.Model.Result (Poisson, Prediction (..), gameSummary, model, poissonLambda, tsPlayed, tsScored, unTeamSummaries)
+import Fpl.Maths (poissonLambda)
+import Fpl.Model.Points (AttackMult (AttackMult), predictPoints)
+import Fpl.Model.Result
+  ( Prediction (..),
+    gameSummary,
+    model,
+    tsPlayed,
+    tsScored,
+    unTeamSummaries,
+  )
 import Fpl.Types (Fixture (..), Season)
 import Numeric (showFFloat)
-import System.Random.Stateful (mkStdGen, runStateGen_)
 
 showFloat2 :: (RealFloat a) => a -> T.Text
 showFloat2 n = showFFloat (Just 2) n "" & T.pack
-
-poissonVar :: Poisson -> RVar Int
-poissonVar = poissonLambda >>> poisson
 
 main :: IO ()
 main = do
@@ -81,25 +82,23 @@ main = do
           )
           last3gws
 
-  let minutesModel pid = lastMinutes pid & randomElement
-
-  let sims = 1_000
+  let minutesModel pid = lastMinutes pid
 
   let doEP pid ownSumm (ownPred, opPred) ps =
         let ownRate =
               realToFrac (tsScored ownSumm)
                 / realToFrac (tsPlayed ownSumm)
             eps =
-              predictPoints
-                (poissonLambda ownPred / ownRate)
-                (poissonVar opPred <&> fromIntegral)
-                (minutesModel pid)
-                ps
-                & replicateM sims
-                & runRVar
-                & runStateGen_ (mkStdGen 0)
-                & fmap (sum >>> realToFrac)
-         in sum eps / realToFrac sims
+              minutesModel pid
+                <&> ( \mins ->
+                        predictPoints
+                          (poissonLambda ownPred / ownRate & AttackMult)
+                          opPred
+                          mins
+                          ps
+                          & sum
+                    )
+         in sum eps / realToFrac (length eps)
 
   let doFixture pid ps Fixture {..} =
         let homeSumm = unTeamSummaries teamSummaries M.! fixtHome
@@ -108,7 +107,7 @@ main = do
          in if
               | psTeam ps == fixtHome -> doEP pid homeSumm (predHome, predAway) ps
               | psTeam ps == fixtAway -> doEP pid awaySumm (predAway, predHome) ps
-              | otherwise -> 0 :: Double
+              | otherwise -> 0
 
   let doPlayer pid ps =
         M.assocs upcoming
