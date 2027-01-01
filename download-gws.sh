@@ -1,6 +1,6 @@
 set -o pipefail
 
-LAST_GW=17
+LAST_GW=18
 SEASON=2026
 
 mkdir -p "./data/gws/$SEASON"

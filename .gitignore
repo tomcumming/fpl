@@ -1,6 +1,3 @@
 /dist-newstyle
 /reports
-
-/data/players
-/data/player-summary
-/data/team-summary
+/data
