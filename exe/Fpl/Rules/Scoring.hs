@@ -23,17 +23,15 @@ minutesPoints mins
   | mins > 0 = 1
   | otherwise = 0
 
-goalPoints :: Pos -> Tally Goal -> Tally Point
+goalPoints :: Pos -> Tally Point
 goalPoints = \case
-  GK -> go 10
-  Def -> go 6
-  Mid -> go 5
-  Att -> go 4
-  where
-    go x = fromIntegral >>> (* x)
+  GK -> 10
+  Def -> 6
+  Mid -> 5
+  Att -> 4
 
-assistPoints :: Tally Assist -> Tally Point
-assistPoints = fromIntegral >>> (* 3)
+assistPoints :: Tally Point
+assistPoints = 3
 
 goalsConcPoints :: Pos -> Minutes -> Tally Goal -> Tally Point
 goalsConcPoints = \case

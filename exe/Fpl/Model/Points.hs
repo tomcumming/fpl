@@ -16,7 +16,7 @@ import Data.Monoid (Sum (..))
 import Data.Pointed (Pointed, point)
 import Data.Tuple qualified as Tuple
 import Fpl.Data.Bootstrap (PlayerSummary (..))
-import Fpl.Maths (Poisson (Poisson), poissonProbs, scalePoisson, weightedMean)
+import Fpl.Maths (Poisson, poissonProbs, scalePoisson, weightedMean)
 import Fpl.Rules.Scoring
   ( assistPoints,
     defConPoints,
@@ -130,12 +130,10 @@ predictGoalPoints ::
 predictGoalPoints attackMult mins PlayerSummary {psPos, psScored, psMins}
   | psMins <= 0 = 0
   | otherwise =
-      (poissonProbs rate & take 10)
-        <&> (Tuple.swap >>> fmap (goalPoints psPos >>> realToFrac))
-        & weightedMean
-        & fromMaybe 0
+      goalsPerMin * realToFrac mins
+        & realToFrac
+        & (* realToFrac (goalPoints psPos))
   where
-    rate = realToFrac mins * goalsPerMin & realToFrac & Poisson @(Tally Goal)
     goalsPerMin :: Expected Goal =
       realToFrac attackMult
         * realToFrac psScored
@@ -149,15 +147,10 @@ predictAssistPoints ::
 predictAssistPoints attackMult mins PlayerSummary {psAssists, psMins}
   | psMins <= 0 = 0
   | otherwise =
-      (poissonProbs rate & take 10)
-        <&> (Tuple.swap >>> fmap (assistPoints >>> realToFrac))
-        & weightedMean
-        & fromMaybe 0
-  where
-    rate =
-      realToFrac mins * assistsPerMin
+      assistsPerMin * realToFrac mins
         & realToFrac
-        & Poisson @(Tally Assist)
+        & (* realToFrac assistPoints)
+  where
     assistsPerMin :: Expected Assist =
       realToFrac attackMult
         * realToFrac psAssists
